@@ -1,3 +1,4 @@
+
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import {
   reviewCode,
@@ -5,7 +6,8 @@ import {
   generateTests,
   translateCode,
   lintCode,
-  addTypings
+  addTypings,
+  analyzeDependencies
 } from './geminiService';
 import { GoogleGenAI } from '@google/genai';
 
@@ -137,8 +139,8 @@ describe('geminiService', () => {
       expect(mockGenerateContent).toHaveBeenCalledTimes(1);
       // FIX: Cast the argument to access its properties safely.
       const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
-      expect(prompt).toContain('You are an expert code linter');
-      expect(prompt).toContain('act as ESLint');
+      expect(prompt).toContain('You are an advanced, AI-powered static analysis tool');
+      expect(prompt).toContain('Emulate the strictest rulesets');
       expect(prompt).toContain(code);
     });
   });
@@ -158,6 +160,25 @@ describe('geminiService', () => {
       // FIX: Cast the argument to access its properties safely.
       const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
       expect(prompt).toContain('add type annotations');
+      expect(prompt).toContain(code);
+    });
+  });
+
+  describe('analyzeDependencies', () => {
+    it('should throw an error for empty code', async () => {
+      await expect(analyzeDependencies('', 'Python')).rejects.toThrow('El fragmento de código no puede estar vacío.');
+    });
+
+    it('should call Gemini API with the correct prompt for analyzing dependencies', async () => {
+      mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'Dependencies found.' }));
+      const code = 'import pandas as pd';
+      const language = 'Python';
+      await analyzeDependencies(code, language);
+      expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+      const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
+      expect(prompt).toContain('You are an expert software engineer and dependency management specialist');
+      expect(prompt).toContain('Installation Commands');
+      expect(prompt).toContain('Prerequisite Check');
       expect(prompt).toContain(code);
     });
   });

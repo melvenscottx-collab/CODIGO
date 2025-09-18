@@ -513,3 +513,39 @@ export const suggestArchitecture = async (code: string, language: string): Promi
     `;
     return callGemini(prompt);
 };
+
+export const analyzeDependencies = async (code: string, language: string): Promise<string> => {
+    if (!code.trim()) throw new Error("El fragmento de código no puede estar vacío.");
+    const prompt = `
+        You are an expert software engineer and dependency management specialist. Your task is to analyze the following ${language} code snippet to identify all its external dependencies and suggest how to manage them.
+
+        Your analysis must be structured in Markdown format as follows:
+
+        ### 1. Identified Dependencies
+        List all detected external libraries, packages, or modules. For each dependency, provide:
+        - The package name.
+        - The likely required version (if inferable, otherwise state "latest").
+        - A brief description of what the package does.
+
+        Provide this information in a table:
+        | Package Name | Version | Description |
+        | :--- | :--- | :--- |
+        | ... | ... | ... |
+
+        If no external dependencies are found, state "No external dependencies identified."
+
+        ### 2. Installation Commands
+        Provide the full command(s) needed to install these dependencies using the standard package manager for ${language} (e.g., \`npm install ...\` for JavaScript, \`pip install ...\` for Python, \`go get ...\` for Go).
+
+        ### 3. Prerequisite Check & Potential Issues
+        - **System Prerequisites:** Mention if the code requires any specific system-level tools or runtimes (e.g., Node.js v18+, Python 3.9+, a running database).
+        - **Compatibility:** Note any potential version conflicts or compatibility issues between the identified dependencies.
+        - **Security:** Briefly mention if any of the common versions of these packages have known critical security vulnerabilities (you don't need to access real-time data, just use your general knowledge).
+
+        **Code to analyze:**
+        \`\`\`${language.toLowerCase()}
+        ${code}
+        \`\`\`
+    `;
+    return callGemini(prompt);
+};

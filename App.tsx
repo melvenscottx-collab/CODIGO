@@ -28,7 +28,8 @@ import {
   checkAccessibility,
   internationalize,
   suggestArchitecture,
-  lintCode
+  lintCode,
+  analyzeDependencies
 } from './services/geminiService';
 import { SUPPORTED_LANGUAGES, CodeAction, ACTIONS } from './constants';
 
@@ -122,6 +123,9 @@ const App: React.FC = () => {
           break;
         case 'suggestArchitecture':
           response = await suggestArchitecture(code, language);
+          break;
+        case 'analyzeDependencies':
+          response = await analyzeDependencies(code, language);
           break;
         default:
           throw new Error('Invalid action selected');

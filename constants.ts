@@ -15,7 +15,7 @@ export const SUPPORTED_LANGUAGES = [
   'PHP'
 ];
 
-export type CodeAction = 'review' | 'explain' | 'test' | 'translate' | 'format' | 'lint' | 'refactor' | 'performance' | 'comments' | 'docs' | 'debug' | 'complexity' | 'simple' | 'security' | 'naming' | 'generateReadme' | 'addTypings' | 'createInterface' | 'optimizeImports' | 'modernizeCode' | 'generateApiDocs' | 'convertToFunctional' | 'checkAccessibility' | 'internationalize' | 'suggestArchitecture';
+export type CodeAction = 'review' | 'explain' | 'test' | 'translate' | 'format' | 'lint' | 'refactor' | 'performance' | 'comments' | 'docs' | 'debug' | 'complexity' | 'simple' | 'security' | 'naming' | 'generateReadme' | 'addTypings' | 'createInterface' | 'optimizeImports' | 'modernizeCode' | 'generateApiDocs' | 'convertToFunctional' | 'checkAccessibility' | 'internationalize' | 'suggestArchitecture' | 'analyzeDependencies';
 
 export const ACTIONS: { id: CodeAction; name: string }[] = [
     { id: 'review', name: 'Revisar' },
@@ -43,6 +43,7 @@ export const ACTIONS: { id: CodeAction; name: string }[] = [
     { id: 'checkAccessibility', name: 'Revisar Accesibilidad' },
     { id: 'internationalize', name: 'Internacionalizar' },
     { id: 'suggestArchitecture', name: 'Sugerir Arquitectura' },
+    { id: 'analyzeDependencies', name: 'Analizar Dependencias' },
 ];
 
 export const LANGUAGE_MODE_MAP: { [key: string]: string | object } = {
