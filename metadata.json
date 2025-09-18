@@ -1,0 +1,5 @@
+{
+  "name": "Revisor de Código Gemini",
+  "description": "Una herramienta impulsada por IA que revisa tus fragmentos de código en busca de errores, estilo y mejores prácticas utilizando la API de Gemini.",
+  "requestFramePermissions": []
+}
