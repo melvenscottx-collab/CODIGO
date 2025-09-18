@@ -5,40 +5,7 @@ import CodeEditor from './components/CodeEditor';
 import ReviewDisplay from './components/ReviewDisplay';
 import Toast from './components/Toast';
 import Modal from './components/Modal';
-import { 
-  reviewCode, 
-  explainCode, 
-  generateTests, 
-  translateCode,
-  formatCode,
-  refactorCode,
-  analyzePerformance,
-  addComments,
-  generateDocs,
-  findBugs,
-  analyzeComplexity,
-  convertToSimpleLanguage,
-  scanForSecurity,
-  suggestNames,
-  generateReadme,
-  addTypings,
-  createInterface,
-  optimizeImports,
-  modernizeCode,
-  generateApiDocs,
-  convertToFunctional,
-  checkAccessibility,
-  internationalize,
-  suggestArchitecture,
-  lintCode,
-  analyzeDependencies,
-  testApiKey,
-  estimateStoryPoints,
-  createRegex,
-  explainRegex,
-  generateMockData,
-  createCronJob
-} from './services/geminiService';
+import { executeAction, testApiKey } from './services/geminiService';
 import { generateCacheKey, getFromCache, setToCache } from './services/cacheService';
 import { SUPPORTED_LANGUAGES, CodeAction, ACTIONS } from './constants';
 
@@ -88,10 +55,11 @@ const App: React.FC = () => {
     setResult('');
     setApiLatency(null);
     setIsCachedResult(false);
-
+    
     // Caching logic
+    const cacheKeyOptions = activeAction === 'translate' ? targetLanguage : null;
     try {
-        const cacheKey = await generateCacheKey(code, language, activeAction, activeAction === 'translate' ? targetLanguage : null);
+        const cacheKey = await generateCacheKey(code, language, activeAction, cacheKeyOptions);
         const cachedResult = getFromCache(cacheKey);
 
         if (cachedResult) {
@@ -106,114 +74,21 @@ const App: React.FC = () => {
     
     const startTime = performance.now();
     try {
-      let response: string;
-      switch (activeAction) {
-        case 'review':
-          response = await reviewCode(code, language);
-          break;
-        case 'explain':
-          response = await explainCode(code, language);
-          break;
-        case 'test':
-          response = await generateTests(code, language);
-          break;
-        case 'translate':
-          response = await translateCode(code, language, targetLanguage);
-          break;
-        case 'format':
-          response = await formatCode(code, language);
-          break;
-        case 'lint':
-          response = await lintCode(code, language);
-          break;
-        case 'refactor':
-          response = await refactorCode(code, language);
-          break;
-        case 'performance':
-          response = await analyzePerformance(code, language);
-          break;
-        case 'comments':
-          response = await addComments(code, language);
-          break;
-        case 'docs':
-          response = await generateDocs(code, language);
-          break;
-        case 'debug':
-          response = await findBugs(code, language);
-          break;
-        case 'complexity':
-          response = await analyzeComplexity(code, language);
-          break;
-        case 'simple':
-          response = await convertToSimpleLanguage(code, language);
-          break;
-        case 'security':
-          response = await scanForSecurity(code, language);
-          break;
-        case 'naming':
-          response = await suggestNames(code, language);
-          break;
-        case 'generateReadme':
-          response = await generateReadme(code, language);
-          break;
-        case 'addTypings':
-          response = await addTypings(code, language);
-          break;
-        case 'createInterface':
-          response = await createInterface(code, language);
-          break;
-        case 'optimizeImports':
-          response = await optimizeImports(code, language);
-          break;
-        case 'modernizeCode':
-          response = await modernizeCode(code, language);
-          break;
-        case 'generateApiDocs':
-          response = await generateApiDocs(code, language);
-          break;
-        case 'convertToFunctional':
-          response = await convertToFunctional(code, language);
-          break;
-        case 'checkAccessibility':
-          response = await checkAccessibility(code, language);
-          break;
-        case 'internationalize':
-          response = await internationalize(code, language);
-          break;
-        case 'suggestArchitecture':
-          response = await suggestArchitecture(code, language);
-          break;
-        case 'analyzeDependencies':
-          response = await analyzeDependencies(code, language);
-          break;
-        case 'estimateStoryPoints':
-          response = await estimateStoryPoints(code, language);
-          break;
-        case 'createRegex':
-          response = await createRegex(code, language);
-          break;
-        case 'explainRegex':
-          response = await explainRegex(code, language);
-          break;
-        case 'generateMockData':
-          response = await generateMockData(code, language);
-          break;
-        case 'createCronJob':
-          response = await createCronJob(code, language);
-          break;
-        default:
-          throw new Error('Invalid action selected');
-      }
-      const endTime = performance.now();
-      setApiLatency(endTime - startTime);
-      setResult(response);
+        const options = {
+            targetLanguage: activeAction === 'translate' ? targetLanguage : undefined
+        };
+        const response = await executeAction(activeAction, code, language, options);
       
-      try {
-        const cacheKey = await generateCacheKey(code, language, activeAction, activeAction === 'translate' ? targetLanguage : null);
-        setToCache(cacheKey, response);
-      } catch (e) {
-        console.error("Failed to set cache", e);
-      }
+        const endTime = performance.now();
+        setApiLatency(endTime - startTime);
+        setResult(response);
+      
+        try {
+            const cacheKey = await generateCacheKey(code, language, activeAction, cacheKeyOptions);
+            setToCache(cacheKey, response);
+        } catch (e) {
+            console.error("Failed to set cache", e);
+        }
 
     } catch (e) {
       if (e instanceof Error) {

@@ -16,9 +16,9 @@ const mockedGeminiService = geminiService as jest.Mocked<typeof geminiService>;
 describe('App', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    Object.keys(mockedGeminiService).forEach(key => {
-        (mockedGeminiService as any)[key].mockResolvedValue('Mocked response');
-    });
+    // Set default mocks for the new service structure
+    mockedGeminiService.executeAction.mockResolvedValue('Mocked response');
+    mockedGeminiService.testApiKey.mockResolvedValue(true);
   });
 
   it('renders the header and main components correctly', () => {
@@ -29,7 +29,7 @@ describe('App', () => {
     expect(screen.getByText('Asistente de Código IA')).toBeInTheDocument();
   });
 
-  it('should call reviewCode when the default "Revisar" action is submitted', async () => {
+  it('should call executeAction with "review" when the default action is submitted', async () => {
     render(<App />);
     const codeInput = screen.getByRole('textbox');
     const submitButton = screen.getByRole('button', { name: 'Revisar' });
@@ -41,7 +41,7 @@ describe('App', () => {
     expect(screen.getByText('Procesando...')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(mockedGeminiService.reviewCode).toHaveBeenCalledWith('const x = 1;', 'JavaScript');
+      expect(mockedGeminiService.executeAction).toHaveBeenCalledWith('review', 'const x = 1;', 'JavaScript', expect.any(Object));
     });
 
     await waitFor(() => {
@@ -49,7 +49,7 @@ describe('App', () => {
     });
   });
   
-  it('should call explainCode when "Explicar" action is selected and submitted', async () => {
+  it('should call executeAction with "explain" when that action is selected and submitted', async () => {
     render(<App />);
     const codeInput = screen.getByRole('textbox');
     const explainButton = screen.getByRole('button', { name: 'Explicar' });
@@ -62,7 +62,7 @@ describe('App', () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => {
-        expect(mockedGeminiService.explainCode).toHaveBeenCalledWith('function hello() {}', 'JavaScript');
+        expect(mockedGeminiService.executeAction).toHaveBeenCalledWith('explain', 'function hello() {}', 'JavaScript', expect.any(Object));
     });
 
     await waitFor(() => {
@@ -70,7 +70,7 @@ describe('App', () => {
     });
   });
 
-  it('should call translateCode and show target language dropdown', async () => {
+  it('should call executeAction with "translate" and correct targetLanguage', async () => {
     render(<App />);
     const codeInput = screen.getByRole('textbox');
     const translateButton = screen.getByRole('button', { name: 'Traducir' });
@@ -88,12 +88,12 @@ describe('App', () => {
     fireEvent.click(submitButton);
 
     await waitFor(() => {
-        expect(mockedGeminiService.translateCode).toHaveBeenCalledWith('print("hello")', 'JavaScript', 'Ruby');
+        expect(mockedGeminiService.executeAction).toHaveBeenCalledWith('translate', 'print("hello")', 'JavaScript', { targetLanguage: 'Ruby' });
     });
   });
 
   it('should display an error message if the API call fails', async () => {
-    mockedGeminiService.reviewCode.mockRejectedValue(new Error('API Error'));
+    mockedGeminiService.executeAction.mockRejectedValue(new Error('API Error'));
     render(<App />);
 
     const codeInput = screen.getByRole('textbox');

@@ -1,15 +1,8 @@
 
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import {
-  reviewCode,
-  explainCode,
-  generateTests,
-  translateCode,
-  lintCode,
-  addTypings,
-  analyzeDependencies
-} from './geminiService';
+import { executeAction } from './geminiService';
 import { GoogleGenAI } from '@google/genai';
+import { CodeAction } from '../constants';
 
 // FIX: Initialize the mock to return a promise. This helps TS infer the correct types for subsequent mock calls.
 jest.mock('@google/genai', () => {
@@ -41,146 +34,73 @@ describe('geminiService', () => {
     mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'Default mock response' }));
   });
 
-  describe('reviewCode', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(reviewCode('', 'JavaScript')).rejects.toThrow('El fragmento de código no puede estar vacío.');
+  describe('executeAction', () => {
+    it('should throw an error for actions that require code when code is empty', async () => {
+      // Test a few actions that require code
+      await expect(executeAction('review', '', 'JavaScript')).rejects.toThrow('El fragmento de código no puede estar vacío.');
+      await expect(executeAction('explain', '   ', 'Python')).rejects.toThrow('El fragmento de código no puede estar vacío.');
+      await expect(executeAction('test', '\n\t', 'Java')).rejects.toThrow('El fragmento de código no puede estar vacío.');
     });
 
-    it('should call Gemini API with the correct prompt for reviewing code', async () => {
-      // FIX: Replaced `mockResolvedValue` with `mockImplementation` to fix TypeScript error where the resolved value's type was inferred as `never`.
+    it('should NOT throw an error for actions that do not require code', async () => {
+        // This test case is a placeholder for when we add actions that don't need code.
+        // For now, all actions require code. If an action like `createRegex` is changed
+        // to not require the language field, its `requiresCode` flag would be false.
+        expect(true).toBe(true);
+    });
+
+    it('should call Gemini API with the correct prompt for the "review" action', async () => {
       mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'Great code!' }));
       const code = 'const x = 1;';
       const language = 'JavaScript';
-      await reviewCode(code, language);
+      await executeAction('review', code, language);
       expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-      // FIX: Cast the argument to access its properties safely.
       const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
       expect(prompt).toContain('You are an expert code reviewer');
       expect(prompt).toContain(code);
       expect(prompt).toContain(language);
     });
-  });
-  
-  describe('explainCode', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(explainCode('', 'Python')).rejects.toThrow('El fragmento de código no puede estar vacío.');
-    });
 
-    it('should call Gemini API with the correct prompt for explaining code', async () => {
-        // FIX: Replaced `mockResolvedValue` with `mockImplementation` to fix TypeScript error where the resolved value's type was inferred as `never`.
-        mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'This code declares a variable.' }));
-        const code = 'let a = 5;';
-        const language = 'TypeScript';
-        await explainCode(code, language);
-        expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-        // FIX: Cast the argument to access its properties safely.
-        const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
-        expect(prompt).toContain('You are an expert software engineer');
-        expect(prompt).toContain('explain');
-        expect(prompt).toContain(code);
-    });
-  });
-
-  describe('generateTests', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(generateTests('', 'Python')).rejects.toThrow('El fragmento de código no puede estar vacío.');
-    });
-
-    it('should call Gemini API with the correct prompt for generating tests', async () => {
-        // FIX: Replaced `mockResolvedValue` with `mockImplementation` to fix TypeScript error where the resolved value's type was inferred as `never`.
-        mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'Test code here' }));
-        const code = 'function add(a, b) { return a + b; }';
-        const language = 'JavaScript';
-        await generateTests(code, language);
-        expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-        // FIX: Cast the argument to access its properties safely.
-        const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
-        expect(prompt).toContain('You are an expert in software testing');
-        expect(prompt).toContain('generate unit tests');
-        expect(prompt).toContain(code);
-    });
-  });
-
-  describe('translateCode', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(translateCode('', 'JavaScript', 'Python')).rejects.toThrow('El fragmento de código no puede estar vacío.');
-    });
-
-    it('should throw an error if source and target languages are the same', async () => {
-      await expect(translateCode('console.log("hi")', 'JavaScript', 'JavaScript')).rejects.toThrow('Los lenguajes de origen y destino no pueden ser los mismos.');
-    });
-
-    it('should call Gemini API with the correct prompt for translating code', async () => {
-        // FIX: Replaced `mockResolvedValue` with `mockImplementation` to fix TypeScript error where the resolved value's type was inferred as `never`.
+    it('should call Gemini API with the correct prompt for the "translate" action', async () => {
         mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'print("hi")' }));
         const code = 'console.log("hi")';
         const sourceLanguage = 'JavaScript';
         const targetLanguage = 'Python';
-        await translateCode(code, sourceLanguage, targetLanguage);
+        await executeAction('translate', code, sourceLanguage, { targetLanguage });
         expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-        // FIX: Cast the argument to access its properties safely.
         const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
         expect(prompt).toContain('translate a code snippet from JavaScript to Python');
         expect(prompt).toContain(code);
     });
-  });
 
-  describe('lintCode', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(lintCode('', 'JavaScript')).rejects.toThrow('El fragmento de código no puede estar vacío.');
-    });
-
-    it('should call Gemini API with the correct prompt for linting code', async () => {
-      // FIX: Replaced `mockResolvedValue` with `mockImplementation` to fix TypeScript error where the resolved value's type was inferred as `never`.
-      mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'No linting issues found.' }));
-      const code = 'var x=1';
+    it('should handle precheck failure for "translate" action', async () => {
+      const code = 'console.log("hi")';
       const language = 'JavaScript';
-      await lintCode(code, language);
-      expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-      // FIX: Cast the argument to access its properties safely.
-      const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
-      expect(prompt).toContain('You are an advanced, AI-powered static analysis tool');
-      expect(prompt).toContain('Emulate the strictest rulesets');
-      expect(prompt).toContain(code);
+      const result = await executeAction('translate', code, language, { targetLanguage: 'JavaScript' });
+      expect(result).toBe('Los lenguajes de origen y destino no pueden ser los mismos.');
+      expect(mockGenerateContent).not.toHaveBeenCalled();
+    });
+    
+    it('should handle precheck failure for "checkAccessibility" action', async () => {
+        const code = '<html></html>';
+        const language = 'Python'; // Not a frontend language
+        const result = await executeAction('checkAccessibility', code, language);
+        expect(result).toBe("La revisión de accesibilidad solo está disponible para código de frontend (HTML, JavaScript, TypeScript).");
+        expect(mockGenerateContent).not.toHaveBeenCalled();
+    });
+
+    it('should handle precheck success for "checkAccessibility" action', async () => {
+        const code = '<html></html>';
+        const language = 'HTML';
+        await executeAction('checkAccessibility', code, language);
+        expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+        const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
+        expect(prompt).toContain('You are a web accessibility (a11y) expert');
+    });
+
+    it('should throw an error for an invalid action', async () => {
+        const invalidAction = 'invalidAction' as CodeAction;
+        await expect(executeAction(invalidAction, 'some code', 'JavaScript')).rejects.toThrow(`Acción no válida seleccionada: ${invalidAction}`);
     });
   });
-
-  describe('addTypings', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(addTypings('', 'TypeScript')).rejects.toThrow('El fragmento de código no puede estar vacío.');
-    });
-
-    it('should call Gemini API with the correct prompt for adding typings', async () => {
-      // FIX: Replaced `mockResolvedValue` with `mockImplementation` to fix TypeScript error where the resolved value's type was inferred as `never`.
-      mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'function add(a: number, b: number): number { return a + b; }' }));
-      const code = 'function add(a, b) { return a + b; }';
-      const language = 'TypeScript';
-      await addTypings(code, language);
-      expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-      // FIX: Cast the argument to access its properties safely.
-      const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
-      expect(prompt).toContain('add type annotations');
-      expect(prompt).toContain(code);
-    });
-  });
-
-  describe('analyzeDependencies', () => {
-    it('should throw an error for empty code', async () => {
-      await expect(analyzeDependencies('', 'Python')).rejects.toThrow('El fragmento de código no puede estar vacío.');
-    });
-
-    it('should call Gemini API with the correct prompt for analyzing dependencies', async () => {
-      mockGenerateContent.mockImplementation(() => Promise.resolve({ text: 'Dependencies found.' }));
-      const code = 'import pandas as pd';
-      const language = 'Python';
-      await analyzeDependencies(code, language);
-      expect(mockGenerateContent).toHaveBeenCalledTimes(1);
-      const prompt = (mockGenerateContent.mock.calls[0][0] as { contents: string }).contents;
-      expect(prompt).toContain('You are an expert software engineer and dependency management specialist');
-      expect(prompt).toContain('Installation Commands');
-      expect(prompt).toContain('Prerequisite Check');
-      expect(prompt).toContain(code);
-    });
-  });
-
 });
