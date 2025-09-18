@@ -1,11 +1,28 @@
 
 import { GoogleGenAI } from "@google/genai";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+let ai: GoogleGenAI | null = null;
+
+/**
+ * Gets the singleton instance of the GoogleGenAI client.
+ * Throws an error if the API key is not configured.
+ * @returns The GoogleGenAI client instance.
+ */
+const getAiInstance = (): GoogleGenAI => {
+    if (!process.env.API_KEY) {
+        throw new Error("La API_KEY de Gemini no está configurada. Por favor, configúrala para utilizar la aplicación.");
+    }
+    if (!ai) {
+        ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    }
+    return ai;
+};
+
 
 const callGemini = async (prompt: string): Promise<string> => {
     try {
-        const response = await ai.models.generateContent({
+        const gemini = getAiInstance();
+        const response = await gemini.models.generateContent({
             model: 'gemini-2.5-flash',
             contents: prompt
         });
@@ -19,6 +36,22 @@ const callGemini = async (prompt: string): Promise<string> => {
     }
 };
 
+export const testApiKey = async (): Promise<boolean> => {
+    try {
+        const gemini = getAiInstance();
+        await gemini.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: 'hello'
+        });
+        return true;
+    } catch (error) {
+        console.error("API Key Test Failed:", error);
+        if (error instanceof Error) {
+            throw new Error(`La prueba de conexión falló: ${error.message}`);
+        }
+        throw new Error("La prueba de conexión falló debido a un error desconocido.");
+    }
+};
 
 export const reviewCode = async (code: string, language: string): Promise<string> => {
   if (!code.trim()) {
@@ -182,11 +215,9 @@ export const lintCode = async (code: string, language: string): Promise<string> 
 export const refactorCode = async (code: string, language: string): Promise<string> => {
     if (!code.trim()) throw new Error("El fragmento de código no puede estar vacío.");
     const prompt = `
-        You are a senior software architect specializing in code quality and maintainability.
-        Your task is to refactor the following ${language} code snippet to improve its structure, readability, and efficiency without changing its external behavior.
-        Provide the refactored code and a brief Markdown explanation of the changes you made and the reasoning behind them.
+        Eres un programador experto que escribe código excepcionalmente claro. Tu tarea es refactorizar el siguiente fragmento de código ${language} para mejorar drásticamente su legibilidad y mantenibilidad. Enfócate en nombres de variables más descriptivos, simplificación de la lógica compleja, y la aplicación de principios como DRY y KISS. Proporciona el código refactorizado y una breve explicación en Markdown de los cambios clave y su razonamiento.
 
-        **Code to refactor:**
+        **Código para mejorar la legibilidad:**
         \`\`\`${language.toLowerCase()}
         ${code}
         \`\`\`
@@ -432,13 +463,13 @@ export const modernizeCode = async (code: string, language: string): Promise<str
 export const generateApiDocs = async (code: string, language: string): Promise<string> => {
     if (!code.trim()) throw new Error("El fragmento de código no puede estar vacío.");
     const prompt = `
-        You are an API documentation specialist.
-        Analyze the following ${language} code, which defines API endpoints or public functions.
-        Generate API documentation in OpenAPI 3.0 (YAML format) or a similar standard format.
-        The documentation should describe the endpoints/functions, their parameters, and their return values.
-        Provide the output in a Markdown YAML code block.
+        Eres un especialista en documentación de API.
+        Analiza el siguiente fragmento de código ${language} que define los puntos finales de la API o funciones públicas.
+        Genera la documentación de la API en formato OpenAPI 3.0 (YAML) o un formato estándar similar.
+        La documentación debe describir los puntos finales/funciones, sus parámetros y sus valores de retorno.
+        Proporciona la salida en un bloque de código YAML Markdown.
 
-        **Code to generate API docs for:**
+        **Código para generar documentación de API para:**
         \`\`\`${language.toLowerCase()}
         ${code}
         \`\`\`
@@ -500,13 +531,11 @@ export const internationalize = async (code: string, language: string): Promise<
 export const suggestArchitecture = async (code: string, language: string): Promise<string> => {
     if (!code.trim()) throw new Error("El fragmento de código no puede estar vacío.");
     const prompt = `
-        You are a distinguished software architect with decades of experience designing scalable and maintainable systems.
-        Analyze the following ${language} code snippet in the context of a larger application.
-        Provide high-level architectural suggestions in Markdown format.
-        Consider aspects like design patterns (e.g., MVC, MVVM, Singleton), separation of concerns, scalability, and maintainability.
-        Explain the reasoning behind your suggestions.
+        Como arquitecto de software experimentado, analiza el siguiente fragmento de código ${language} y proporciona sugerencias de alto nivel para la arquitectura de la aplicación.
+        Considera aspectos como escalabilidad, mantenibilidad y patrones de diseño.
+        Explica el razonamiento detrás de tus sugerencias en formato Markdown.
 
-        **Code to analyze for architectural suggestions:**
+        **Código para analizar para sugerencias de arquitectura:**
         \`\`\`${language.toLowerCase()}
         ${code}
         \`\`\`
@@ -546,6 +575,137 @@ export const analyzeDependencies = async (code: string, language: string): Promi
         \`\`\`${language.toLowerCase()}
         ${code}
         \`\`\`
+    `;
+    return callGemini(prompt);
+};
+
+export const estimateStoryPoints = async (code: string, language: string): Promise<string> => {
+    if (!code.trim()) throw new Error("La descripción de la funcionalidad o el código no puede estar vacía.");
+    const prompt = `
+        Actúas como un Scrum Master experto con años de experiencia en la estimación de proyectos de software ágiles. Tu tarea es analizar la siguiente descripción de funcionalidad o fragmento de código ${language} y proporcionar una estimación de Puntos de Historia (Story Points) utilizando la secuencia de Fibonacci (1, 2, 3, 5, 8, 13, 21...).
+
+        Tu respuesta debe estar en formato Markdown y estructurada de la siguiente manera:
+
+        ### Estimación de Puntos de Historia: [Tu estimación de Fibonacci aquí]
+
+        ### Justificación Detallada
+        Proporciona un desglose claro de tu razonamiento basado en los siguientes factores:
+        - **Complejidad:** ¿Cuán complejo es el problema a resolver? ¿Hay complejidad algorítmica, lógica de negocio intrincada o interacciones complejas con el sistema?
+        - **Esfuerzo:** ¿Cuánto trabajo de codificación, pruebas y configuración se requiere? Considera la cantidad de código a escribir o modificar.
+        - **Riesgo e Incertidumbre:** ¿Qué tan bien se entiende el requisito? ¿Existen dependencias externas, tecnologías desconocidas o posibles obstáculos que podrían complicar la tarea?
+
+        Proporciona una justificación sólida que ayude al equipo a comprender por qué se eligió ese número de puntos.
+
+        **Descripción o Código a estimar:**
+        \`\`\`${language.toLowerCase()}
+        ${code}
+        \`\`\`
+    `;
+    return callGemini(prompt);
+};
+
+export const createRegex = async (code: string, language: string): Promise<string> => {
+    if (!code.trim()) throw new Error("La descripción del patrón no puede estar vacía.");
+    const prompt = `
+        Actúas como un experto mundial en expresiones regulares. Tu tarea es crear una expresión regular (Regex) a partir de una descripción en lenguaje natural.
+
+        Tu respuesta debe estar en formato Markdown y estructurada de la siguiente manera:
+
+        ### Expresión Regular
+        \`\`\`
+        [La expresión regular generada aquí]
+        \`\`\`
+
+        ### Explicación
+        Proporciona un desglose detallado de cómo funciona la expresión regular.
+
+        ### Ejemplos de Coincidencia
+        - Proporciona 2-3 ejemplos de cadenas que coincidirían.
+
+        ### Ejemplos que NO Coinciden
+        - Proporciona 2-3 ejemplos de cadenas que NO coincidirían.
+
+        **Descripción del patrón a crear:**
+        \`\`\`
+        ${code}
+        \`\`\`
+    `;
+    return callGemini(prompt);
+};
+
+export const explainRegex = async (code: string, language: string): Promise<string> => {
+    if (!code.trim()) throw new Error("La expresión regular no puede estar vacía.");
+    const prompt = `
+        Eres un experto en expresiones regulares. Tu tarea es proporcionar una explicación detallada y paso a paso de la siguiente expresión regular.
+
+        Estructura tu explicación en Markdown con estas secciones:
+        ### 1. Resumen
+        Un breve resumen de una oración sobre lo que coincide con el patrón de la expresión regular.
+
+        ### 2. Desglose
+        Una explicación token por token de cada parte de la expresión regular. Usa una tabla para mayor claridad:
+        | Token | Descripción |
+        | :--- | :--- |
+        | ... | ... |
+
+        ### 3. Ejemplos
+        - **Ejemplos de Coincidencia:** Proporciona 3-5 ejemplos de cadenas que coincidirían exitosamente con este patrón.
+        - **Ejemplos que NO Coinciden:** Proporciona 3-5 ejemplos de cadenas que NO coincidirían con este patrón.
+
+        **Regex a explicar:**
+        \`\`\`
+        ${code}
+        \`\`\`
+    `;
+    return callGemini(prompt);
+};
+
+export const generateMockData = async (code: string, language: string): Promise<string> => {
+    if (!code.trim()) throw new Error("La definición de tipo, interfaz o esquema no puede estar vacía.");
+    const prompt = `
+        Eres un experto en generar datos de prueba realistas. Basado en la siguiente definición de tipo, interfaz o esquema de ${language}, crea un objeto JSON realista (o un array de 3 objetos) que se ajuste a la estructura.
+
+        - Rellena los campos con datos creíbles y de alta calidad. Por ejemplo, usa nombres, direcciones de correo electrónico y fechas realistas.
+        - Presta atención a los tipos de datos especificados.
+
+        IMPORTANTE: Tu respuesta DEBE SER ÚNICAMENTE los datos JSON dentro de un único bloque de código JSON Markdown. No incluyas ninguna explicación.
+
+        **Esquema/Interfaz para generar datos:**
+        \`\`\`${language.toLowerCase()}
+        ${code}
+        \`\`\`
+    `;
+    return callGemini(prompt);
+};
+
+export const createCronJob = async (code: string, language: string): Promise<string> => {
+    if (!code.trim()) throw new Error("La descripción del horario no puede estar vacía.");
+    const prompt = `
+        Eres un experto en administración de servidores y trabajos cron. Tu tarea es convertir una descripción en lenguaje natural de un horario a la sintaxis cron correcta.
+
+        Proporciona tu respuesta en Markdown con la siguiente estructura:
+
+        ### Expresión Cron
+        \`\`\`
+        [La expresión cron generada]
+        \`\`\`
+
+        ### Explicación
+        Un desglose de lo que representa cada campo en la expresión:
+        - **Minuto:** ...
+        - **Hora:** ...
+        - **Día del Mes:** ...
+        - **Mes:** ...
+        - **Día de la Semana:** ...
+
+        ### Comando de Ejemplo
+        Muestra un ejemplo de cómo se usaría esto en un archivo crontab para ejecutar un script.
+        \`\`\`
+        [expresión cron] /ruta/a/tu/comando_o_script.sh
+        \`\`\`
+
+        **Descripción del horario:**
+        ${code}
     `;
     return callGemini(prompt);
 };

@@ -15,7 +15,7 @@ export const SUPPORTED_LANGUAGES = [
   'PHP'
 ];
 
-export type CodeAction = 'review' | 'explain' | 'test' | 'translate' | 'format' | 'lint' | 'refactor' | 'performance' | 'comments' | 'docs' | 'debug' | 'complexity' | 'simple' | 'security' | 'naming' | 'generateReadme' | 'addTypings' | 'createInterface' | 'optimizeImports' | 'modernizeCode' | 'generateApiDocs' | 'convertToFunctional' | 'checkAccessibility' | 'internationalize' | 'suggestArchitecture' | 'analyzeDependencies';
+export type CodeAction = 'review' | 'explain' | 'test' | 'translate' | 'format' | 'lint' | 'refactor' | 'performance' | 'comments' | 'docs' | 'debug' | 'complexity' | 'simple' | 'security' | 'naming' | 'generateReadme' | 'addTypings' | 'createInterface' | 'optimizeImports' | 'modernizeCode' | 'generateApiDocs' | 'convertToFunctional' | 'checkAccessibility' | 'internationalize' | 'suggestArchitecture' | 'analyzeDependencies' | 'estimateStoryPoints' | 'createRegex' | 'explainRegex' | 'generateMockData' | 'createCronJob';
 
 export const ACTIONS: { id: CodeAction; name: string }[] = [
     { id: 'review', name: 'Revisar' },
@@ -44,6 +44,11 @@ export const ACTIONS: { id: CodeAction; name: string }[] = [
     { id: 'internationalize', name: 'Internacionalizar' },
     { id: 'suggestArchitecture', name: 'Sugerir Arquitectura' },
     { id: 'analyzeDependencies', name: 'Analizar Dependencias' },
+    { id: 'estimateStoryPoints', name: 'Estimar Puntos' },
+    { id: 'createRegex', name: 'Crear Regex' },
+    { id: 'explainRegex', name: 'Explicar Regex' },
+    { id: 'generateMockData', name: 'Generar Datos Mock' },
+    { id: 'createCronJob', name: 'Crear Cron Job' },
 ];
 
 export const LANGUAGE_MODE_MAP: { [key: string]: string | object } = {

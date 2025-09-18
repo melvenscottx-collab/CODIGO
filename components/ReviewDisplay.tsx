@@ -18,9 +18,11 @@ interface ReviewDisplayProps {
   isLoading: boolean;
   error: string | null;
   title: string;
+  apiLatency: number | null;
+  isCachedResult: boolean;
 }
 
-const ReviewDisplay: React.FC<ReviewDisplayProps> = ({ result, isLoading, error, title }) => {
+const ReviewDisplay: React.FC<ReviewDisplayProps> = ({ result, isLoading, error, title, apiLatency, isCachedResult }) => {
   const reviewContentRef = useRef<HTMLDivElement>(null);
   const [isCopied, setIsCopied] = useState(false);
 
@@ -67,7 +69,19 @@ const ReviewDisplay: React.FC<ReviewDisplayProps> = ({ result, isLoading, error,
   return (
     <div className="flex flex-col h-full bg-gray-800 rounded-lg border border-gray-700">
       <div className="p-3 bg-gray-900 border-b border-gray-700 flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-gray-200 capitalize">{title}</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-lg font-semibold text-gray-200 capitalize">{title}</h2>
+          {isCachedResult && (
+            <span className="text-xs bg-gray-700 text-cyan-400 px-2 py-0.5 rounded-full">
+              En caché
+            </span>
+          )}
+          {apiLatency !== null && !isCachedResult && (
+            <span className="text-xs text-gray-500">
+              Respuesta en {(apiLatency / 1000).toFixed(1)}s
+            </span>
+          )}
+        </div>
         {result && !error && !isLoading && (
            <button
              onClick={handleCopy}

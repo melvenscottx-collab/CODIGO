@@ -14,10 +14,12 @@ interface CodeEditorProps {
   isLoading: boolean;
   activeAction: CodeAction;
   setActiveAction: (action: CodeAction) => void;
+  isApiKeyConfigured: boolean;
 }
 
-const CodeEditor: React.FC<CodeEditorProps> = ({ code, setCode, language, setLanguage, targetLanguage, setTargetLanguage, onSubmit, isLoading, activeAction, setActiveAction }) => {
+const CodeEditor: React.FC<CodeEditorProps> = ({ code, setCode, language, setLanguage, targetLanguage, setTargetLanguage, onSubmit, isLoading, activeAction, setActiveAction, isApiKeyConfigured }) => {
   const submitButtonText = ACTIONS.find(a => a.id === activeAction)?.name || 'Enviar';
+  const apiKeyMissingTitle = "La API_KEY de Gemini no está configurada";
 
   return (
     <div className="flex flex-col h-full bg-gray-800 rounded-lg overflow-hidden border border-gray-700">
@@ -63,12 +65,13 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ code, setCode, language, setLan
               <button
                 key={id}
                 onClick={() => setActiveAction(id)}
-                disabled={isLoading}
-                className={`px-3 py-2 text-sm font-semibold rounded-md transition-colors duration-200 disabled:opacity-50 ${
+                disabled={isLoading || !isApiKeyConfigured}
+                className={`px-3 py-2 text-sm font-semibold rounded-md transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${
                   activeAction === id
                     ? 'bg-cyan-600 text-white shadow-md'
                     : 'bg-gray-700 hover:bg-gray-600 text-gray-300'
                 }`}
+                title={!isApiKeyConfigured ? apiKeyMissingTitle : ""}
               >
                 {name}
               </button>
@@ -98,7 +101,8 @@ const CodeEditor: React.FC<CodeEditorProps> = ({ code, setCode, language, setLan
         
         <button
           onClick={onSubmit}
-          disabled={isLoading || !code.trim()}
+          disabled={isLoading || !code.trim() || !isApiKeyConfigured}
+          title={!isApiKeyConfigured ? apiKeyMissingTitle : ""}
           className="w-full bg-cyan-600 hover:bg-cyan-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-md transition-colors duration-200 text-base"
         >
           {isLoading ? 'Procesando...' : submitButtonText}

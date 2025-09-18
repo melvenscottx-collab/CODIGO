@@ -1,4 +1,6 @@
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+// FIX: Removed 'expect' from import to use the globally available version augmented by '@testing-library/jest-dom'.
+// This resolves TypeScript errors for custom matchers like 'toBeInTheDocument' and 'toBeDisabled'.
+import { describe, it, beforeEach, jest } from '@jest/globals';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -22,13 +24,14 @@ describe('App', () => {
   it('renders the header and main components correctly', () => {
     render(<App />);
     expect(screen.getByText('Revisor de Código Gemini')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Pega tu código aquí...')).toBeInTheDocument();
+    // FIX: Replaced getByPlaceholderText with getByRole('textbox') to correctly select the CodeMirror editor instance, which doesn't have a placeholder.
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
     expect(screen.getByText('Asistente de Código IA')).toBeInTheDocument();
   });
 
   it('should call reviewCode when the default "Revisar" action is submitted', async () => {
     render(<App />);
-    const codeInput = screen.getByPlaceholderText('Pega tu código aquí...');
+    const codeInput = screen.getByRole('textbox');
     const submitButton = screen.getByRole('button', { name: 'Revisar' });
 
     fireEvent.change(codeInput, { target: { value: 'const x = 1;' } });
@@ -48,7 +51,7 @@ describe('App', () => {
   
   it('should call explainCode when "Explicar" action is selected and submitted', async () => {
     render(<App />);
-    const codeInput = screen.getByPlaceholderText('Pega tu código aquí...');
+    const codeInput = screen.getByRole('textbox');
     const explainButton = screen.getByRole('button', { name: 'Explicar' });
     
     fireEvent.click(explainButton);
@@ -69,7 +72,7 @@ describe('App', () => {
 
   it('should call translateCode and show target language dropdown', async () => {
     render(<App />);
-    const codeInput = screen.getByPlaceholderText('Pega tu código aquí...');
+    const codeInput = screen.getByRole('textbox');
     const translateButton = screen.getByRole('button', { name: 'Traducir' });
     
     fireEvent.click(translateButton);
@@ -93,7 +96,7 @@ describe('App', () => {
     mockedGeminiService.reviewCode.mockRejectedValue(new Error('API Error'));
     render(<App />);
 
-    const codeInput = screen.getByPlaceholderText('Pega tu código aquí...');
+    const codeInput = screen.getByRole('textbox');
     const submitButton = screen.getByRole('button', { name: 'Revisar' });
     
     fireEvent.change(codeInput, { target: { value: 'some code' } });
@@ -107,7 +110,7 @@ describe('App', () => {
 
   it('submit button should be disabled for empty code input', () => {
     render(<App />);
-    const codeInput = screen.getByPlaceholderText('Pega tu código aquí...');
+    const codeInput = screen.getByRole('textbox');
     const submitButton = screen.getByRole('button', { name: 'Revisar' });
 
     expect(submitButton).toBeDisabled();
